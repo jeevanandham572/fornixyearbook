@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Yearbook Profile Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--surface:#111827;--card:#1a2235;--border:#2a3548;--accent:#6366f1;--accent2:#818cf8;--text:#e2e8f0;--text2:#94a3b8;--success:#34d399;--glass:rgba(17,24,39,0.7)}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 20% 50%,rgba(99,102,241,0.08),transparent 50%),radial-gradient(circle at 80% 20%,rgba(167,139,250,0.06),transparent 50%);z-index:0;pointer-events:none}
+
+.layout{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* Mobile Header */
+.mobile-header{display:none;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.mobile-title{font-size:1.1rem;font-weight:800;background:linear-gradient(135deg,#6366f1,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hamburger{background:transparent;border:none;color:var(--text);font-size:1.5rem;cursor:pointer;padding:4px}
+
+/* Sidebar */
+.sidebar{width:280px;background:var(--surface);border-right:1px solid var(--border);padding:20px 0;overflow-y:auto;position:fixed;top:0;left:0;bottom:0;z-index:30;transition:transform .3s ease}
+.sidebar-title{padding:16px 20px;font-size:1.1rem;font-weight:800;background:linear-gradient(135deg,#6366f1,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.5px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.sidebar-stats{padding:8px 20px 16px;font-size:.78rem;color:var(--text2);border-bottom:1px solid var(--border);margin-bottom:8px}
+.sidebar-stats span{color:var(--accent2);font-weight:700}
+
+.folder-item{cursor:pointer;user-select:none}
+.folder-header{display:flex;align-items:center;gap:8px;padding:12px 20px;font-size:.95rem;font-weight:600;color:var(--text);transition:background .15s}
+.folder-header:hover{background:rgba(99,102,241,0.08)}
+.folder-header.active{background:rgba(99,102,241,0.15);color:var(--accent2)}
+.folder-header .arrow{font-size:.7rem;transition:transform .2s;width:14px;text-align:center;color:var(--text2)}
+.folder-header .arrow.open{transform:rotate(90deg)}
+.folder-header .icon{font-size:1.1rem}
+.folder-header .count{margin-left:auto;font-size:.75rem;background:var(--border);padding:3px 10px;border-radius:12px;color:var(--text2);font-weight:500}
+
+.subfolder-list{display:none;padding-left:12px}
+.subfolder-list.open{display:block}
+.sub-item{display:flex;align-items:center;gap:8px;padding:10px 20px 10px 28px;font-size:.9rem;color:var(--text2);cursor:pointer;transition:all .15s;border-left:2px solid transparent}
+.sub-item:hover{background:rgba(99,102,241,0.06);color:var(--text)}
+.sub-item.active{border-left-color:var(--accent);color:var(--accent2);background:rgba(99,102,241,0.1)}
+.sub-item .icon{font-size:.95rem}
+.sub-item .cnt{margin-left:auto;font-size:.75rem;color:var(--text2)}
+
+.sub-sub-list{display:none;padding-left:12px}
+.sub-sub-list.open{display:block}
+.sub-sub-item{display:flex;align-items:center;gap:6px;padding:10px 20px 10px 44px;font-size:.85rem;color:var(--text2);cursor:pointer;transition:all .15s;border-left:2px solid transparent}
+.sub-sub-item:hover{background:rgba(99,102,241,0.06);color:var(--text)}
+.sub-sub-item.active{border-left-color:var(--success);color:var(--success);background:rgba(52,211,153,0.08)}
+.sub-sub-item .cnt{margin-left:auto;font-size:.75rem;color:var(--text2)}
+
+/* Main */
+.main{margin-left:280px;flex:1;padding:24px 30px}
+
+/* Search */
+.search-section{margin-bottom:24px;position:relative}
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap svg{position:absolute;left:16px;width:20px;height:20px;color:var(--text2);pointer-events:none}
+#searchInput{width:100%;padding:14px 20px 14px 48px;background:var(--card);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:.95rem;font-family:inherit;outline:none;transition:all .2s;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+#searchInput:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,0.2)}
+#searchInput::placeholder{color:var(--text2)}
+
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:1rem;color:var(--text2);flex:1;flex-wrap:wrap;line-height:1.6}
+.breadcrumb span{cursor:pointer;transition:color .15s}
+.breadcrumb span:hover{color:var(--accent2)}
+.breadcrumb .sep{color:var(--border);font-size:.8rem}
+.breadcrumb .current{color:var(--text);font-weight:600}
+
+.view-toggle{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px}
+.view-btn{padding:8px 14px;border:none;background:transparent;color:var(--text2);cursor:pointer;border-radius:8px;font-size:.85rem;font-weight:500;font-family:inherit;transition:all .2s}
+.view-btn.active{background:var(--accent);color:#fff}
+
+.image-count{font-size:.9rem;color:var(--text2);margin-bottom:20px}
+.image-count span{color:var(--accent2);font-weight:700}
+
+/* Grid & Cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.grid.list-view{grid-template-columns:1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;transition:all .25s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 30px rgba(99,102,241,0.15)}
+.card-img{width:100%;height:220px;object-fit:cover;display:block;transition:transform .4s}
+.card:hover .card-img{transform:scale(1.05)}
+.card-info{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card-name{font-size:1rem;font-weight:700;color:var(--accent2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-detail{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text2)}
+.card-detail span{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* List view card */
+.grid.list-view .card{flex-direction:row;align-items:center;border-radius:12px;height:auto;min-height:120px}
+.grid.list-view .card-img{width:160px;height:120px;min-width:160px;border-right:1px solid var(--border)}
+.grid.list-view .card-info{flex:1;padding:16px 20px;justify-content:center}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);z-index:1000;justify-content:center;align-items:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{position:relative;width:100%;max-width:1100px;max-height:92vh;background:var(--surface);border:1px solid var(--border);border-radius:20px;display:flex;flex-direction:row;overflow:hidden;animation:modalIn .3s ease;box-shadow:0 24px 60px rgba(0,0,0,0.5)}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-img-col{flex:1;background:#05070d;display:flex;align-items:center;justify-content:center;position:relative}
+.modal-img-col img{width:100%;height:100%;object-fit:contain;max-height:92vh;user-select:none;-webkit-user-drag:none}
+.modal-info-col{width:380px;padding:32px 28px;background:var(--surface);overflow-y:auto;display:flex;flex-direction:column;gap:20px;border-left:1px solid var(--border)}
+.modal-info-col h2{font-size:1.6rem;color:var(--accent2);margin-bottom:6px;font-weight:800}
+.modal-info-col .badge{display:inline-block;padding:6px 14px;background:rgba(99,102,241,0.15);color:var(--accent);border-radius:20px;font-size:.8rem;font-weight:600;margin-bottom:16px}
+.detail-item{display:flex;flex-direction:column;gap:6px}
+.detail-label{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--text2);font-weight:600}
+.detail-val{font-size:1rem;color:var(--text);line-height:1.4;word-wrap:break-word}
+.raw-text{margin-top:auto;border-top:1px solid var(--border);padding-top:20px;font-size:.82rem;color:var(--text2);white-space:pre-wrap;font-family:monospace;background:rgba(0,0,0,0.2);padding:16px;border-radius:10px}
+
+.modal-close{position:absolute;top:16px;right:16px;width:40px;height:40px;background:rgba(255,255,255,0.1);border:none;border-radius:50%;color:#fff;font-size:1.5rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;z-index:20;backdrop-filter:blur(4px)}
+.modal-close:hover{background:rgba(239,68,68,0.9)}
+
+.modal-nav{position:absolute;top:50%;transform:translateY(-50%);width:50px;height:50px;background:rgba(0,0,0,0.5);border:none;border-radius:50%;color:#fff;font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:10;backdrop-filter:blur(4px)}
+.modal-nav:hover{background:var(--accent);transform:translateY(-50%) scale(1.1)}
+.modal-nav.prev{left:16px}
+.modal-nav.next{right:16px}
+
+/* Overlay for mobile menu background */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);z-index:25;opacity:0;transition:opacity .3s ease}
+
+.empty{text-align:center;padding:80px 20px;color:var(--text2)}
+.empty h3{font-size:1.2rem;margin-bottom:8px;color:var(--text)}
+.spinner{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:80px auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent2)}
+
+/* Mobile Adjustments */
+@media(max-width:900px){
+  .modal{flex-direction:column;max-height:95vh;overflow-y:auto}
+  .modal-img-col{flex:none;height:45vh}
+  .modal-img-col img{max-height:45vh}
+  .modal-info-col{width:100%;border-left:none;border-top:1px solid var(--border);padding:24px 20px}
+  .modal-close{background:rgba(0,0,0,0.5)}
+}
+@media(max-width:768px){
+  .mobile-header{display:flex}
+  .sidebar{transform:translateX(-100%);padding-top:10px}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-title{display:none} /* Hidden on mobile since it's in header */
+  .sidebar-overlay.open{display:block;opacity:1}
+  .layout{flex-direction:column}
+  .main{margin-left:0;padding:16px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+  .card-img{height:180px}
+  .modal-nav{display:none} /* Hide arrows on mobile, use swipe */
+  .modal-overlay{padding:10px}
+}
+</style>
+</head>
+<body>
+
+<div class="mobile-header">
+  <div class="mobile-title">🎓 Yearbook Dashboard</div>
+  <button class="hamburger" id="menuToggle" aria-label="Menu">☰</button>
+</div>
+
+<div class="layout">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-title">🎓 Yearbook Dashboard</div>
+    <div class="sidebar-stats" id="sidebarStats"></div>
+    <div id="folderTree"></div>
+  </aside>
+
+  <main class="main">
+    <div class="search-section">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="Search by name, place, field, folder, email..." autocomplete="off">
+      </div>
+    </div>
+    <div class="top-bar">
+      <div class="breadcrumb" id="breadcrumb">
+        <span class="current">All Profiles</span>
+      </div>
+      <div class="view-toggle">
+        <button class="view-btn active" data-view="grid" onclick="setView('grid')">▦ Grid</button>
+        <button class="view-btn" data-view="list" onclick="setView('list')">☰ List</button>
+      </div>
+    </div>
+    <div class="image-count" id="imageCount"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">&times;</button>
+    <div class="modal-img-col">
+      <button class="modal-nav prev" id="prevBtn">‹</button>
+      <button class="modal-nav next" id="nextBtn">›</button>
+      <img id="modalImg" src="" alt="">
+    </div>
+    <div class="modal-info-col">
+      <div>
+        <h2 id="modalName"></h2>
+        <div class="badge" id="modalBadge"></div>
+      </div>
+      <div id="modalDetails"></div>
+      <div class="raw-text" id="modalRawText"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allImages = [];
+let filtered = [];
+let currentFilter = '';
+let currentSearch = '';
+let currentView = 'grid';
+let modalIdx = 0;
+let touchStartX = 0;
+let touchEndX = 0;
+
+async function init() {
+  document.getElementById('grid').innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await fetch('students.json');
+    allImages = await res.json();
+    
+    // Parse folder parts to make the tree work
+    allImages.forEach(img => {
+      const parts = img.folder ? img.folder.split('/') : [];
+      img.month = parts[0] || 'Other';
+      img.color = parts[1] || '';
+      img.group = parts[2] || parts[1] || '';
+    });
+  } catch(e) {
+    document.getElementById('grid').innerHTML = '<div class="empty"><h3>Could not load students.json</h3><p>Make sure the file exists and is accessible.</p></div>';
+    return;
+  }
+  
+  document.getElementById('sidebarStats').innerHTML = `<span>${allImages.length}</span> total profiles across <span>${new Set(allImages.map(i=>i.folder)).size}</span> folders`;
+  buildFolderTree();
+  filterImages('');
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    currentSearch = e.target.value;
+    applyFilters();
+  });
+}
+
+function buildFolderTree() {
+  const tree = {};
+  allImages.forEach(img => {
+    const m = img.month || 'Other';
+    const c = img.color || '';
+    const g = img.group || '';
+    if (!tree[m]) tree[m] = {};
+    if (c) {
+      if (!tree[m][c]) tree[m][c] = {};
+      if (g && g !== c) {
+        tree[m][c][g] = (tree[m][c][g] || 0) + 1;
+      } else {
+        tree[m][c]['_count'] = (tree[m][c]['_count'] || 0) + 1;
+      }
+    } else {
+      tree[m]['_count'] = (tree[m]['_count'] || 0) + 1;
+    }
+  });
+
+  let html = `<div class="folder-item">
+    <div class="folder-header active" onclick="filterImages(''); closeSidebarOnMobile()">
+      <span class="icon">📁</span> All Profiles
+      <span class="count">${allImages.length}</span>
+    </div>
+  </div>`;
+
+  for (const month of Object.keys(tree).sort()) {
+    const monthCount = allImages.filter(i => i.month === month).length;
+    const monthId = `m_${month}`;
+    html += `<div class="folder-item">
+      <div class="folder-header" onclick="toggleFolder('${monthId}'); filterImages('${month}'); closeSidebarOnMobile()" id="hdr_${monthId}">
+        <span class="arrow" id="arr_${monthId}">▶</span>
+        <span class="icon">📅</span> ${esc(month)}
+        <span class="count">${monthCount}</span>
+      </div>
+      <div class="subfolder-list" id="${monthId}">`;
+
+    for (const color of Object.keys(tree[month]).sort()) {
+      if (color === '_count') continue;
+      const colorCount = allImages.filter(i => i.month === month && i.color === color).length;
+      const colorId = `c_${month}_${color}`.replace(/[^a-zA-Z0-9_]/g, '_');
+      const colorIcon = color.toLowerCase() === 'blue' ? '🔵' : color.toLowerCase() === 'green' ? '🟢' : color.toLowerCase() === 'grey' ? '⚪' : '📂';
+
+      html += `<div class="sub-item" onclick="toggleSubFolder('${colorId}'); filterImages('${month}/${color}'); event.stopPropagation(); closeSidebarOnMobile()" id="si_${colorId}">
+        <span class="icon">${colorIcon}</span> ${esc(color)}
+        <span class="cnt">${colorCount}</span>
+      </div>
+      <div class="sub-sub-list" id="${colorId}">`;
+
+      for (const group of Object.keys(tree[month][color]).sort((a,b) => {
+        const na = parseInt(a) || 9999, nb = parseInt(b) || 9999;
+        return na - nb;
+      })) {
+        if (group === '_count') continue;
+        const gCount = tree[month][color][group];
+        const fullPath = `${month}/${color}/${group}`;
+        html += `<div class="sub-sub-item" onclick="filterImages('${esc(fullPath)}'); event.stopPropagation(); closeSidebarOnMobile()" data-path="${esc(fullPath)}">
+          📄 ${esc(group)} <span class="cnt">${gCount}</span>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div></div>`;
+  }
+  document.getElementById('folderTree').innerHTML = html;
+}
+
+function toggleFolder(id) {
+  const el = document.getElementById(id);
+  const arr = document.getElementById('arr_' + id);
+  if(el) el.classList.toggle('open');
+  if(arr) arr.classList.toggle('open');
+}
+
+function toggleSubFolder(id) {
+  const el = document.getElementById(id);
+  if(el) el.classList.toggle('open');
+}
+
+function filterImages(path) {
+  currentFilter = path;
+
+  const bc = document.getElementById('breadcrumb');
+  if (!path) {
+    bc.innerHTML = '<span class="current">All Profiles</span>';
+  } else {
+    const parts = path.split('/');
+    let html = '<span onclick="filterImages(\'\')">All</span>';
+    let cumulative = '';
+    parts.forEach((p, i) => {
+      cumulative += (i > 0 ? '/' : '') + p;
+      const cp = cumulative;
+      html += `<span class="sep">›</span>`;
+      if (i === parts.length - 1) {
+        html += `<span class="current">${esc(p)}</span>`;
+      } else {
+        html += `<span onclick="filterImages('${esc(cp)}')">${esc(p)}</span>`;
+      }
+    });
+    bc.innerHTML = html;
+  }
+
+  document.querySelectorAll('.folder-header,.sub-item,.sub-sub-item').forEach(el => el.classList.remove('active'));
+  if (path) {
+    document.querySelectorAll('.sub-sub-item').forEach(el => {
+      if (el.dataset.path === path) el.classList.add('active');
+    });
+  }
+
+  applyFilters();
+}
+
+function applyFilters() {
+  filtered = allImages;
+  
+  if (currentFilter) {
+    filtered = filtered.filter(i => i.folder && i.folder.startsWith(currentFilter));
+  }
+  
+  if (currentSearch) {
+    const term = currentSearch.toLowerCase();
+    filtered = filtered.filter(i => 
+      (i.filename && i.filename.toLowerCase().includes(term)) || 
+      (i.folder && i.folder.toLowerCase().includes(term)) ||
+      (i.name && i.name.toLowerCase().includes(term)) ||
+      (i.place && i.place.toLowerCase().includes(term)) ||
+      (i.email && i.email.toLowerCase().includes(term)) ||
+      (i.aspiring_field && i.aspiring_field.toLowerCase().includes(term)) ||
+      (i.raw_text && i.raw_text.toLowerCase().includes(term))
+    );
+  }
+
+  document.getElementById('imageCount').innerHTML = `Showing <span>${filtered.length}</span> profiles`;
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.className = currentView === 'list' ? 'grid list-view' : 'grid';
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty"><h3>No profiles found</h3></div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map((img, i) => {
+    const name = img.name || img.filename || 'Unknown';
+    const place = img.place ? `<div class="card-detail">📍 <span>${esc(img.place)}</span></div>` : '';
+    const field = img.aspiring_field ? `<div class="card-detail">⚕️ <span>${esc(img.aspiring_field)}</span></div>` : '';
+    
+    return `
+      <div class="card" onclick="openModal(${i})">
+        <img class="card-img" src="${esc(img.image_path || img.path)}" alt="${esc(name)}" loading="lazy">
+        <div class="card-info">
+          <span class="card-name">${esc(name)}</span>
+          ${place}
+          ${field}
+          <div class="card-detail" style="margin-top:auto; font-size:.75rem;">📂 <span>${esc(img.group || img.folder)}</span></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  renderGrid();
+}
+
+// Mobile Sidebar
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('sidebarOverlay');
+
+document.getElementById('menuToggle').addEventListener('click', () => {
+  sidebar.classList.add('open');
+  overlay.classList.add('open');
+});
+
+overlay.addEventListener('click', closeSidebarOnMobile);
+
+function closeSidebarOnMobile() {
+  if(window.innerWidth <= 768) {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('open');
+  }
+}
+
+// Modal
+function openModal(idx) {
+  modalIdx = idx;
+  showModal();
+}
+
+function showModal() {
+  const img = filtered[modalIdx];
+  if (!img) return;
+  document.getElementById('modalImg').src = img.image_path || img.path;
+  
+  document.getElementById('modalName').textContent = img.name || img.filename || 'Unknown';
+  document.getElementById('modalBadge').textContent = img.folder || '';
+  
+  const detailsHtml = `
+    ${img.dob ? `<div class="detail-item"><span class="detail-label">Date of Birth</span><span class="detail-val">${esc(img.dob)}</span></div>` : ''}
+    ${img.place ? `<div class="detail-item"><span class="detail-label">Hometown</span><span class="detail-val">${esc(img.place)}</span></div>` : ''}
+    ${img.email ? `<div class="detail-item"><span class="detail-label">Email</span><span class="detail-val"><a href="mailto:${esc(img.email)}" style="color:var(--accent2);text-decoration:none">${esc(img.email)}</a></span></div>` : ''}
+    ${img.instagram ? `<div class="detail-item"><span class="detail-label">Instagram</span><span class="detail-val">${esc(img.instagram)}</span></div>` : ''}
+    ${img.aspiring_field ? `<div class="detail-item"><span class="detail-label">Aspiring Field</span><span class="detail-val">${esc(img.aspiring_field)}</span></div>` : ''}
+  `;
+  
+  document.getElementById('modalDetails').innerHTML = detailsHtml || '<span style="color:var(--text2);font-size:.9rem;">No parsed details available.</span>';
+  
+  const rawTextEl = document.getElementById('modalRawText');
+  if (img.raw_text) {
+    rawTextEl.style.display = 'block';
+    rawTextEl.textContent = 'RAW OCR TEXT:\n' + img.raw_text;
+  } else {
+    rawTextEl.style.display = 'none';
+  }
+
+  document.getElementById('modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function nextImg() { modalIdx = (modalIdx + 1) % filtered.length; showModal(); }
+function prevImg() { modalIdx = (modalIdx - 1 + filtered.length) % filtered.length; showModal(); }
+
+document.getElementById('modalClose').onclick = closeModal;
+document.getElementById('modal').onclick = e => { if (e.target === e.currentTarget) closeModal(); };
+document.getElementById('prevBtn').onclick = e => { e.stopPropagation(); prevImg(); };
+document.getElementById('nextBtn').onclick = e => { e.stopPropagation(); nextImg(); };
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('modal').classList.contains('show')) return;
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'ArrowLeft') prevImg();
+  if (e.key === 'ArrowRight') nextImg();
+});
+
+// Swipe gestures for Modal
+const modalImgCol = document.querySelector('.modal-img-col');
+modalImgCol.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive: true});
+modalImgCol.addEventListener('touchend', e => {
+  touchEndX = e.changedTouches[0].screenX;
+  handleSwipe();
+}, {passive: true});
+
+function handleSwipe() {
+  const swipeThreshold = 50;
+  if (touchEndX < touchStartX - swipeThreshold) nextImg();
+  if (touchEndX > touchStartX + swipeThreshold) prevImg();
+}
+
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+init();
+</script>
+</body>
+</html>
